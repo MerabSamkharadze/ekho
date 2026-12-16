@@ -1,0 +1,44 @@
+# Private, local-only files: never published.
+/PROMPT.md
+/CLAUDE.local.md
+/notes/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python tooling
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# Runtime data (downloaded audio, transcripts, databases) stays on the machine.
+/data/
+
+# Third-party audio is never committed, wherever it lands. Recordings whose
+# license allows publishing get an explicit exception next to their tests.
+*.wav
+*.mp3
+*.m4a
+*.aac
+*.flac
+*.ogg
+*.opus
+*.webm
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
