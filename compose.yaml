@@ -1,0 +1,26 @@
+# Local development database. The credentials are for this machine only: the port is
+# published on 127.0.0.1, so nothing outside the machine can reach the server.
+name: ekho
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: ekho
+      POSTGRES_PASSWORD: ekho
+      POSTGRES_DB: ekho
+      # Code-point collation with Unicode case mapping: the same order on every OS.
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C --locale-provider=builtin --builtin-locale=C.UTF-8
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      # From PostgreSQL 18 on, the image keeps its data in a versioned folder under this path.
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready --username=ekho --dbname=ekho"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  pgdata:

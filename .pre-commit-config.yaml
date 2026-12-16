@@ -15,6 +15,11 @@ repos:
         args: [--fix=lf]
       - id: trailing-whitespace
 
+  - repo: https://github.com/python-jsonschema/check-jsonschema
+    rev: 5cd68003238a7d47422b94d96a5fa492667cc92c # frozen: 0.40.0
+    hooks:
+      - id: check-compose-spec
+
   - repo: local
     hooks:
       # .gitignore can be bypassed with `git add -f`; this cannot.

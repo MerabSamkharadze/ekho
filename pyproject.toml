@@ -8,8 +8,11 @@ license-files = ["LICENSE"]
 authors = [{ name = "Merab Samkharadze" }]
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "alembic>=1.20.1",
+    "asyncpg>=0.32.0",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
+    "sqlalchemy[asyncio]>=2.1.10",
     "structlog>=26.1.0",
 ]
 
@@ -35,11 +38,18 @@ fmt = { cmd = "ruff format", help = "Format the code" }
 lint = { cmd = "ruff check", help = "Lint the code" }
 typecheck = { cmd = "mypy", help = "Type-check the code (mypy --strict)" }
 test = { cmd = "pytest", help = "Run the tests" }
+db-up = { cmd = "docker compose up --detach --wait db", help = "Start PostgreSQL in Docker (compose.yaml)" }
+db-down = { cmd = "docker compose down", help = "Stop the Docker PostgreSQL; its data volume stays" }
+db-migrate = { cmd = "alembic upgrade head", help = "Apply the database migrations" }
 
 [tool.poe.tasks.check]
 help = "Run every check: format, lint, types, tests"
 sequence = [{ cmd = "ruff format --check" }, "lint", "typecheck", "test"]
 ignore_fail = "return_non_zero"
+
+[tool.alembic]
+script_location = "%(here)s/migrations"
+file_template = "%%(year)d%%(month).2d%%(day).2d_%%(rev)s_%%(slug)s"
 
 [tool.ruff]
 line-length = 100
@@ -89,6 +99,7 @@ allowed-modules = ["logging"]
     "S101",    # pytest asserts
     "PLR2004", # literal expected values
 ]
+"migrations/versions/**" = ["D103"] # upgrade() and downgrade() are named by Alembic
 
 [tool.mypy]
 strict = true
@@ -101,7 +112,7 @@ enable_error_code = [
     "unused-awaitable",
 ]
 plugins = ["pydantic.mypy"]
-files = ["src", "tests"]
+files = ["src", "tests", "migrations"]
 
 [tool.pydantic-mypy]
 init_forbid_extra = true
@@ -116,6 +127,7 @@ addopts = ["--strict-markers", "--import-mode=importlib", "-ra", "--cov=ekho"]
 strict_config = true
 xfail_strict = true
 filterwarnings = ["error"]
+markers = ["db: needs PostgreSQL (EKHO_DATABASE__URL); creates and drops a throwaway database"]
 
 [tool.coverage.run]
 branch = true
