@@ -10,6 +10,7 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
+    "structlog>=26.1.0",
 ]
 
 [build-system]
@@ -77,6 +78,10 @@ select = [
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
+
+[tool.ruff.lint.flake8-builtins]
+# src/ekho/logging.py follows the project layout; absolute imports keep the stdlib module reachable.
+allowed-modules = ["logging"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = [
