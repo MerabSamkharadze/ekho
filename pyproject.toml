@@ -14,7 +14,12 @@ dependencies = [
     "pydantic-settings>=2.16.4",
     "sqlalchemy[asyncio]>=2.1.10",
     "structlog>=26.1.0",
+    "truststore>=0.10.5",
+    "typer>=0.29.3",
 ]
+
+[project.scripts]
+ekho = "ekho.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.13.13,<0.14"]
