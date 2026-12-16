@@ -117,7 +117,7 @@ enable_error_code = [
     "unused-awaitable",
 ]
 plugins = ["pydantic.mypy"]
-files = ["src", "tests", "migrations"]
+files = ["src", "tests", "migrations", "scripts"]
 
 [tool.pydantic-mypy]
 init_forbid_extra = true
@@ -127,6 +127,8 @@ warn_required_dynamic_aliases = true
 [tool.pytest]
 minversion = "9.0"
 testpaths = ["tests"]
+# Development scripts are not part of the package; their tests import them from here.
+pythonpath = ["scripts"]
 # --cov takes an optional value; giving it one keeps it from swallowing a test path.
 addopts = ["--strict-markers", "--import-mode=importlib", "-ra", "--cov=ekho"]
 strict_config = true

@@ -1,5 +1,8 @@
 # Install once per clone: uv run pre-commit install
+# That installs both hook types below: the checks before each commit, and the message check.
 # ruff, mypy and the lockfile check run through uv, so uv.lock pins their versions.
+default_install_hook_types: [pre-commit, commit-msg]
+default_stages: [pre-commit]
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
@@ -50,3 +53,8 @@ repos:
         language: system
         types_or: [python, pyi]
         pass_filenames: false
+      - id: commit-message
+        name: conventional commit message
+        entry: uv run python scripts/check_commit_message.py
+        language: system
+        stages: [commit-msg]
