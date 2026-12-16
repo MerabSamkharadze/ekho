@@ -17,6 +17,12 @@ repos:
 
   - repo: local
     hooks:
+      # .gitignore can be bypassed with `git add -f`; this cannot.
+      - id: private-files
+        name: private files, secrets, audio and model weights stay out of git
+        language: fail
+        entry: "this file must stay local (see .gitignore)"
+        files: '(^|/)(PROMPT\.md|CLAUDE\.local\.md|\.env)$|^notes/|\.(wav|mp3|m4a|aac|flac|ogg|opus|webm|onnx|safetensors|ckpt|pt)$'
       - id: uv-lock
         name: uv.lock matches pyproject.toml
         entry: uv lock --check
