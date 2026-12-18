@@ -9,8 +9,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  # A newer push to a pull request replaces its run; every push to main is checked to the end.
+  # A pull request keeps one group, so a newer push cancels its running check. Each push to main
+  # gets a group of its own, the commit SHA, so no run there waits behind another or is cancelled.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
