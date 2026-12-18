@@ -4,7 +4,8 @@ This is Phase 1's naive matcher. Phase 4 makes matching inflection-aware and tol
 recognition errors. ``tests/test_nlp_mentions.py`` is its specification.
 """
 
-from collections.abc import Sequence
+import re
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 
@@ -32,4 +33,22 @@ def find_mentions(text: str, aliases: Sequence[str]) -> list[Mention]:
     Returns:
         One ``Mention`` per occurrence, ordered by ``start``. Mentions never overlap.
     """
-    raise NotImplementedError
+    if not aliases:
+        return []
+    # Where several aliases fit at one position, the regex takes the first alternative that
+    # matches, so the longer aliases come first: "თიბისი ბანკი" wins over "თიბისი".
+    longest_first = sorted(aliases, key=len, reverse=True)
+    by_group = {f"alias{index}": alias for index, alias in enumerate(longest_first)}
+    alternatives = "|".join(f"(?P<{group}>{re.escape(alias)})" for group, alias in by_group.items())
+    # \b keeps an alias from matching inside a longer word, and \w* takes the rest of the word,
+    # such as a case ending. In Python, \b and \w count Georgian letters as word characters.
+    pattern = re.compile(rf"\b(?:{alternatives})\w*", re.IGNORECASE)
+    return [
+        Mention(match.start(), match.end(), _matched_alias(match, by_group))
+        for match in pattern.finditer(text)
+    ]
+
+
+def _matched_alias(match: re.Match[str], by_group: Mapping[str, str]) -> str:
+    """Return the alias whose group took part in ``match``."""
+    return next(alias for group, alias in by_group.items() if match.group(group) is not None)
