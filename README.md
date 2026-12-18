@@ -84,8 +84,14 @@ Linux, Windows and macOS, and the database tests against `compose.yaml`.
 
 ## How this project is built
 
-Ekho is built with AI assistance (Claude Code). It is designed, reviewed and tested by its author,
-Merab Samkharadze.
+Claude Code writes the code and the tests. The author, Merab Samkharadze:
+
+- chooses what to build;
+- approves the design decisions, recorded as ADRs in [docs/adr/](docs/adr/);
+- reviews every change;
+- makes every commit.
+
+Code the author writes is named in this section. So far there is none.
 
 ## License
 
