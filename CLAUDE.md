@@ -22,8 +22,8 @@ Python runs only through uv (`uv run …`); never `pip install` into a global in
 ## Layout
 
 - `src/ekho/`: the package. `config.py` (settings), `logging.py` (structlog), `cli.py` (Typer),
-  `db/` (SQLAlchemy metadata). The domain, ingest, audio, asr, nlp, llm, pipeline, api and alerts
-  packages arrive with their phases.
+  `db/` (SQLAlchemy metadata), `ingest/` (feeds, downloads, audio storage). The domain, audio, asr,
+  nlp, llm, pipeline, api and alerts packages arrive with their phases.
 - `migrations/`: Alembic, configured in `pyproject.toml` under `[tool.alembic]`.
 - `tests/`: pytest; `conftest.py` provides the throwaway database for `db` tests.
 - `scripts/`: development tools outside the package (the commit-message check); pytest imports
@@ -38,7 +38,8 @@ Python runs only through uv (`uv run …`); never `pip install` into a global in
   `type: ignore` names its code and says why. Google-style docstrings on public code. No magic
   numbers, no dead code, no bare `except`; raise explicit error types.
 - **Tests:** every new behavior gets tests, every bug fix a regression test. Tests make no calls to
-  external services or language models: use fakes and recorded fixtures. Database tests carry
+  external services or language models: use fakes and recorded fixtures (`httpx.MockTransport` for
+  HTTP). Coroutine tests need no marker (pytest-asyncio in auto mode). Database tests carry
   `@pytest.mark.db` and use the `postgres_url` fixture (a throwaway database on the configured server).
 - **Settings:** every setting lives in `ekho.config` (`EKHO_` prefix, `__` between section and field;
   only the Anthropic key keeps the SDK's name, `ANTHROPIC_API_KEY`) and is listed in `.env.example`;
@@ -46,8 +47,8 @@ Python runs only through uv (`uv run …`); never `pip install` into a global in
 - **Logging:** use `structlog.get_logger(__name__)`; logs go to stderr, command output to stdout.
   Never log a secret; `ekho.logging.redact_secrets` is only a safety net.
 - **Network:** entry points call `truststore.inject_into_ssl()` first; never disable TLS verification.
-  Every network call has a timeout, every download a size limit, and only allowlisted hosts are
-  contacted.
+  Every network call has a timeout, every download a size limit, and only allowlisted domains
+  are contacted, redirects included.
 - **Database:** PostgreSQL 18 through SQLAlchemy 2 async + asyncpg. Schema changes only through Alembic
   migrations; `command.check` in the tests fails when the models and the migrations disagree.
 - **Sources and data:** check a source's terms and robots.txt and record them in `docs/SOURCES.md`

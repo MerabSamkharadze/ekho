@@ -25,6 +25,9 @@ from Georgian companies.
 
 - **Feed:** `https://feed.podbean.com/nextonge/feed.xml` (hosted by Podbean; audio on
   `mcdn.podbean.com`). On the day of the check it listed 100 episodes, from 2021-06-24 to 2026-12-02.
+- **Hosts:** `mcdn.podbean.com` redirects every download to a numbered storage host, such as
+  `s411.podbean.com` on 2026-12-18, so Ekho allows the `podbean.com` domain with its subdomains
+  (`EKHO_INGEST__ALLOWED_DOMAINS`) rather than single hosts.
 - **robots.txt:** `on.ge` allows everything (`User-agent: *` / `Disallow:` empty). `feed.podbean.com`
   and `mcdn.podbean.com` disallow only site pages (search, profiles, directory downloads), not feeds
   or media.

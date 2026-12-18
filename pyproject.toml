@@ -10,6 +10,9 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "alembic>=1.20.1",
     "asyncpg>=0.32.0",
+    "feedparser>=6.0.14",
+    "httpx>=0.29.0",
+    "platformdirs>=4.15.1",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
     "sqlalchemy[asyncio]>=2.1.10",
@@ -20,6 +23,10 @@ dependencies = [
 
 [project.scripts]
 ekho = "ekho.cli:main"
+
+[project.urls]
+# Also named in the User-Agent of every download (ekho.ingest.http).
+Repository = "https://github.com/MerabSamkharadze/ekho"
 
 [build-system]
 requires = ["uv_build>=0.13.13,<0.14"]
@@ -34,6 +41,7 @@ dev = [
     "poethepoet>=0.49.0",
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
     "pytest-cov>=7.1.0",
     "ruff>=0.17.7",
 ]
@@ -103,6 +111,7 @@ allowed-modules = ["logging"]
     "D",       # test names say what they check
     "S101",    # pytest asserts
     "PLR2004", # literal expected values
+    "ASYNC240", # tests look at files directly; nothing else runs on their event loop
 ]
 "migrations/versions/**" = ["D103"] # upgrade() and downgrade() are named by Alembic
 
@@ -119,6 +128,11 @@ enable_error_code = [
 plugins = ["pydantic.mypy"]
 files = ["src", "tests", "migrations", "scripts"]
 
+[[tool.mypy.overrides]]
+# feedparser ships no type hints; ekho.ingest.feed turns its output into typed episodes.
+module = ["feedparser"]
+ignore_missing_imports = true
+
 [tool.pydantic-mypy]
 init_forbid_extra = true
 init_typed = true
@@ -134,6 +148,9 @@ addopts = ["--strict-markers", "--import-mode=importlib", "-ra", "--cov=ekho"]
 strict_config = true
 xfail_strict = true
 filterwarnings = ["error"]
+# Coroutine tests run on their own event loop, without a marker on each.
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 markers = ["db: needs PostgreSQL (EKHO_DATABASE__URL); creates and drops a throwaway database"]
 
 [tool.coverage.run]

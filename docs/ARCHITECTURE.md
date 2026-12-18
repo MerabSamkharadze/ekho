@@ -50,7 +50,7 @@ flowchart LR
 | `ekho.logging` | One structlog chain for our records and the standard library's; JSON or console | Phase 0 ✓ |
 | `ekho.cli` | The `ekho` command (Typer) | Phase 0 ✓ skeleton |
 | `ekho.db` | SQLAlchemy metadata with a naming convention; Alembic migrations | Phase 0 ✓ baseline |
-| `ekho.ingest` | Source adapters, polite HTTP client, feed parsing | Phase 1–2 |
+| `ekho.ingest` | Source adapters, polite HTTP client, feed parsing, content-addressed storage | Phase 1 ✓ feed and download; Phase 2 |
 | `ekho.audio` | ffmpeg normalization, VAD chunking, time mapping | Phase 1–3 |
 | `ekho.asr` | ASR engine protocol and adapters, alignment | Phase 1–3 |
 | `ekho.nlp` | Georgian normalization, transliteration, inflection-aware matching | Phase 1–4 |
@@ -72,7 +72,7 @@ flowchart LR
 - **Errors.** Explicit error types (for example `ConfigurationError`); no bare `except`.
 - **Network.** `truststore` makes TLS verification use the operating system's certificate store, so
   networks that inspect TLS work without disabling verification. Every call has a timeout, every
-  download a size limit, and only allowlisted hosts are contacted.
+  download a size limit, and only allowlisted domains are contacted, redirects included.
 - **Metrics.** Per stage: items, errors, latency, the ASR real-time factor, and LLM tokens and cost.
 
 ## Storage

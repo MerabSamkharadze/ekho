@@ -2,6 +2,7 @@ import os
 import typing
 from pathlib import Path
 
+import platformdirs
 import pytest
 from pydantic import BaseModel, ValidationError
 
@@ -177,6 +178,22 @@ def test_an_unknown_log_level_is_rejected(monkeypatch: pytest.MonkeyPatch) -> No
 def test_require_database_says_which_variable_is_missing() -> None:
     with pytest.raises(ConfigurationError, match="EKHO_DATABASE__URL"):
         Settings().require_database()
+
+
+def test_downloads_stay_on_podbean_and_audio_in_the_user_data_folder() -> None:
+    settings = Settings()
+
+    assert settings.ingest.allowed_domains == {"podbean.com"}
+    data_dir = Path(platformdirs.user_data_dir("ekho", appauthor=False))
+    assert settings.storage.audio_dir == data_dir / "audio"
+
+
+def test_allowed_domains_are_a_json_list_compared_in_lower_case(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("EKHO_INGEST__ALLOWED_DOMAINS", '["Podbean.com", " example.org "]')
+
+    assert Settings().ingest.allowed_domains == {"podbean.com", "example.org"}
 
 
 def test_env_example_lists_every_setting_and_loads_cleanly() -> None:

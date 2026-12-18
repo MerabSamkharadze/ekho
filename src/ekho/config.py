@@ -6,13 +6,30 @@ An empty value counts as unset.
 """
 
 from functools import lru_cache
-from typing import Literal
+from pathlib import Path
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, PostgresDsn, Secret, SecretStr, UrlConstraints
+import platformdirs
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    PositiveFloat,
+    PositiveInt,
+    PostgresDsn,
+    Secret,
+    SecretStr,
+    StringConstraints,
+    UrlConstraints,
+)
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 type LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 type LogFormat = Literal["auto", "json", "console"]
+# A domain name, which also stands for its subdomains. Host names compare in lower case.
+type Domain = Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, min_length=1)]
+
+MEBIBYTE = 1024 * 1024
 
 
 class AsyncpgDsn(PostgresDsn):
@@ -43,6 +60,37 @@ class DatabaseSettings(BaseModel):
     url: Secret[AsyncpgDsn]
 
 
+class IngestSettings(BaseModel):
+    """How episodes are fetched: from which domains, how long to wait and how much to accept."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    # Podbean serves the NEXT.On.ge feed and redirects its audio from mcdn.podbean.com to numbered
+    # storage hosts such as s411.podbean.com, so the whole domain is allowed (docs/SOURCES.md).
+    allowed_domains: frozenset[Domain] = frozenset({"podbean.com"})
+    # For each network step (connecting, each read), not for a whole download.
+    timeout_seconds: PositiveFloat = 30.0
+    # The NEXT.On.ge feed lists 100 episodes in 0.7 MB; its newest episode is 122 MiB of MP3.
+    max_feed_bytes: PositiveInt = 10 * MEBIBYTE
+    max_audio_bytes: PositiveInt = 512 * MEBIBYTE
+
+
+class StorageSettings(BaseModel):
+    """Where local data lives: downloaded audio, outside the repository."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    # Unset: the platform's folder for user data, such as %LOCALAPPDATA%\ekho on Windows.
+    data_dir: Path = Field(
+        default_factory=lambda: Path(platformdirs.user_data_dir("ekho", appauthor=False))
+    )
+
+    @property
+    def audio_dir(self) -> Path:
+        """The folder of downloaded audio files."""
+        return self.data_dir / "audio"
+
+
 class Settings(BaseSettings):
     """Every setting of the application."""
 
@@ -61,6 +109,8 @@ class Settings(BaseSettings):
 
     log: LogSettings = LogSettings()
     database: DatabaseSettings | None = None
+    ingest: IngestSettings = IngestSettings()
+    storage: StorageSettings = StorageSettings()
     anthropic_api_key: SecretStr | None = Field(default=None, validation_alias="ANTHROPIC_API_KEY")
 
     def require_database(self) -> DatabaseSettings:
