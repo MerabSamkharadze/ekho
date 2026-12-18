@@ -84,12 +84,12 @@ Linux, Windows and macOS, and the database tests against `compose.yaml`.
 
 ## How this project is built
 
-Claude Code writes the code and the tests. The author, Merab Samkharadze:
+Claude Code writes the code and the tests, and runs the commits and pushes at the author's
+direction. The author, Merab Samkharadze:
 
 - chooses what to build;
 - approves the design decisions, recorded as ADRs in [docs/adr/](docs/adr/);
-- reviews every change;
-- makes every commit.
+- reviews every change.
 
 Code the author writes is named in this section. So far there is none.
 

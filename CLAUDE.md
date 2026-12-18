@@ -59,7 +59,9 @@ Python runs only through uv (`uv run …`); never `pip install` into a global in
 
 ## Commits
 
-The author makes every commit. Claude never commits, pushes, amends or force-pushes.
+Claude commits and pushes at the author's direction, once the change is verified: it gives the
+commit plan below, runs it and reports the result. A pushed commit is never amended or
+force-pushed; a fix is a new commit.
 
 1. **Commit plan.** At the end of each logical piece, once `uv run poe check` is green, Claude gives
    a commit plan:
