@@ -40,8 +40,9 @@ Python runs only through uv (`uv run …`); never `pip install` into a global in
 - **Tests:** every new behavior gets tests, every bug fix a regression test. Tests make no calls to
   external services or language models: use fakes and recorded fixtures. Database tests carry
   `@pytest.mark.db` and use the `postgres_url` fixture (a throwaway database on the configured server).
-- **Settings:** every setting lives in `ekho.config` (`EKHO_` prefix, `__` between section and field)
-  and is listed in `.env.example`; a test enforces both. Secrets use `Secret`/`SecretStr`.
+- **Settings:** every setting lives in `ekho.config` (`EKHO_` prefix, `__` between section and field;
+  only the Anthropic key keeps the SDK's name, `ANTHROPIC_API_KEY`) and is listed in `.env.example`;
+  a test enforces both. Secrets use `Secret`/`SecretStr`.
 - **Logging:** use `structlog.get_logger(__name__)`; logs go to stderr, command output to stdout.
   Never log a secret; `ekho.logging.redact_secrets` is only a safety net.
 - **Network:** entry points call `truststore.inject_into_ssl()` first; never disable TLS verification.

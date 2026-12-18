@@ -61,8 +61,10 @@ flowchart LR
 ## Cross-cutting rules
 
 - **Configuration.** One `Settings` model (pydantic-settings). Sections nest with `__`
-  (`EKHO_LOG__LEVEL`). A misspelled variable in `.env` fails loudly, and `.env.example` must list
-  every setting; tests enforce both. Credentials are `Secret` values and never print.
+  (`EKHO_LOG__LEVEL`); the Anthropic API key alone keeps the SDK's name, `ANTHROPIC_API_KEY`. An
+  empty value counts as unset. A misspelled variable in `.env` fails loudly, and `.env.example` must
+  list every setting; tests enforce both. Credentials are `Secret` values and never print; the error
+  for a rejected setting names it without showing its value.
 - **Logging.** structlog renders our records and the standard library's (SQLAlchemy, Alembic, httpx)
   through one processor chain, to stderr. Context bound with `structlog.contextvars` (run and episode
   ids) lands on every record. Credential-named keys are redacted; key names like `input_tokens` are

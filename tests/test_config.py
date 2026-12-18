@@ -8,6 +8,7 @@ from pydantic import BaseModel, ValidationError
 from ekho.config import ConfigurationError, Settings, get_settings
 
 DATABASE_URL = "postgresql+asyncpg://ekho:s3cret-pw@localhost:5432/ekho"
+ANTHROPIC_API_KEY = "sk-ant-test-not-a-real-key"
 ENV_EXAMPLE = Path(__file__).resolve().parents[1] / ".env.example"
 
 
@@ -20,9 +21,15 @@ def nested_model(annotation: object) -> type[BaseModel] | None:
 
 
 def variable_names(model: type[BaseModel], prefix: str = "EKHO_") -> set[str]:
-    """Every environment variable that sets a leaf of ``model``."""
+    """Every environment variable that sets a leaf of ``model``.
+
+    A field with a ``validation_alias`` is read under that name, without the prefix.
+    """
     names: set[str] = set()
     for field_name, field in model.model_fields.items():
+        if isinstance(field.validation_alias, str):
+            names.add(field.validation_alias)
+            continue
         name = f"{prefix}{field_name.upper()}"
         section = nested_model(field.annotation)
         names |= variable_names(section, f"{name}__") if section else {name}
@@ -31,9 +38,10 @@ def variable_names(model: type[BaseModel], prefix: str = "EKHO_") -> set[str]:
 
 @pytest.fixture(autouse=True)
 def isolated(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """Run each test in an empty directory, without the developer's EKHO_* variables."""
+    """Run each test in an empty directory, without the developer's settings variables."""
+    settings_variables = variable_names(Settings)
     for name in list(os.environ):
-        if name.startswith("EKHO_"):
+        if name.startswith("EKHO_") or name in settings_variables:
             monkeypatch.delenv(name)
     monkeypatch.chdir(tmp_path)
 
@@ -78,13 +86,60 @@ def test_environment_variables_override_the_dotenv_file(monkeypatch: pytest.Monk
     assert Settings().log.level == "ERROR"
 
 
-def test_the_database_password_never_shows_in_representations() -> None:
-    write_dotenv(f"EKHO_DATABASE__URL={DATABASE_URL}")
+def test_the_anthropic_api_key_keeps_the_sdk_variable_name() -> None:
+    write_dotenv(f"ANTHROPIC_API_KEY={ANTHROPIC_API_KEY}")
+
+    key = Settings().anthropic_api_key
+
+    assert key is not None
+    assert key.get_secret_value() == ANTHROPIC_API_KEY
+
+
+def test_the_anthropic_api_key_can_come_from_the_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", ANTHROPIC_API_KEY)
+
+    key = Settings().anthropic_api_key
+
+    assert key is not None
+    assert key.get_secret_value() == ANTHROPIC_API_KEY
+
+
+def test_an_empty_value_counts_as_unset() -> None:
+    write_dotenv("ANTHROPIC_API_KEY=", "EKHO_LOG__LEVEL=")
+
+    settings = Settings()
+
+    assert settings.anthropic_api_key is None
+    assert settings.log.level == "INFO"
+
+
+def test_credentials_never_show_in_representations() -> None:
+    write_dotenv(f"EKHO_DATABASE__URL={DATABASE_URL}", f"ANTHROPIC_API_KEY={ANTHROPIC_API_KEY}")
 
     settings = Settings()
 
     assert "s3cret-pw" not in repr(settings)
+    assert ANTHROPIC_API_KEY not in repr(settings)
     assert "s3cret-pw" not in str(settings.database)
+
+
+@pytest.mark.parametrize(
+    "rejected",
+    [
+        "EKHO_DATBASE__URL=postgresql+asyncpg://u:s3cret-pw@h/d",  # misspelled name
+        "EKHO_DATABASE__URL=postgresql://u:s3cret-pw@h/d",  # no asyncpg driver
+        "ANTHROPIC_APIKEY=s3cret-pw",  # misspelled name of the key
+    ],
+)
+def test_a_rejected_setting_never_shows_its_value(rejected: str) -> None:
+    write_dotenv(rejected)
+
+    with pytest.raises(ValidationError) as error:
+        Settings()
+
+    assert "s3cret-pw" not in str(error.value)
 
 
 @pytest.mark.parametrize(
